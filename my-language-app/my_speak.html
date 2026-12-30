@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>토익·오픽 다시 보기</title>
+<style>
+  :root { --ink:#1d2433; --sub:#5d6677; --line:#d8dce4; --main:#27489b; --soft:#e9eef9; --bad:#a72b26; --good:#1c6b45; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:#e6e9ef; color:var(--ink); font:16px/1.55 "Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+  main { max-width:390px; min-height:100vh; margin:0 auto; padding:16px; background:#f8f9fb; }
+  h1 { font-size:19px; margin:0 0 12px; } h2 { font-size:16px; margin:0 0 6px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:12px; }
+  .meta { display:flex; justify-content:space-between; font-size:13px; color:var(--sub); }
+  .question { font-size:20px; font-weight:700; line-height:1.45; margin:8px 0 12px; }
+  .label { font-size:14px; margin:14px 0 4px; display:block; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  button { font:inherit; font-size:15px; min-height:44px; padding:8px; border:1px solid #aab2c0; border-radius:8px; background:#fff; color:var(--ink); cursor:pointer; }
+  button.main { background:var(--main); border-color:var(--main); color:#fff; }
+  button[aria-pressed=true] { background:var(--soft); border:2px solid var(--main); font-weight:700; }
+  button:disabled { opacity:.55; cursor:default; }
+  button.right { border:2px solid var(--good); color:var(--good); opacity:1; } button.wrong { border:2px solid var(--bad); color:var(--bad); opacity:1; }
+  button:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #8fa8e6; outline-offset:1px; }
+  #choices button { display:block; width:100%; text-align:left; margin-top:6px; }
+  .wide { width:100%; margin-top:8px; }
+  textarea { width:100%; font:inherit; padding:10px; border:1px solid #aab2c0; border-radius:8px; resize:vertical; }
+  .msg { margin:10px 0 0; font-size:15px; white-space:pre-line; } .msg:empty { display:none; }
+  .box { background:var(--soft); border-radius:6px; padding:10px 12px; }
+  .bad { color:var(--bad); } .good { color:var(--good); } .small { font-size:13px; color:var(--sub); margin:6px 0 0; }
+  .small:empty { display:none; }
+  ol { list-style:none; margin:8px 0 0; padding:0; } li button { width:100%; text-align:left; margin-top:6px; }
+  li b { display:block; font-size:13px; color:var(--bad); }
+  summary { font-weight:700; cursor:pointer; min-height:28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>토익·오픽 다시 보기</h1>
+  <p class="msg bad" id="storeMsg" role="status"></p>
+  <div class="btns" style="margin:0 0 12px"><button id="goToeic">토익 Part 5 연습</button><button id="goOpic">오픽 말하기 연습</button></div>
+
+  <section class="card" id="toeic">
+    <div class="meta"><span id="tTopic"></span><span id="tPos"></span></div>
+    <p class="question" id="tText" lang="en"></p>
+    <div id="choices" lang="en"></div>
+    <span class="label">답에 확신이 있나요?</span>
+    <div class="btns" style="margin:0"><button id="sure">확신</button><button id="guess">찍음</button></div>
+    <button class="main wide" id="grade">정답 확인</button>
+    <p class="msg" id="tResult" role="status"></p>
+    <button class="wide" id="tNext">다음 문제</button>
+  </section>
+
+  <section id="opic" hidden>
+    <div class="card">
+      <div class="meta"><span id="oTopic"></span><span id="oPos"></span></div>
+      <p class="question" id="en" lang="en"></p>
+      <p class="small" id="ko" hidden></p>
+      <div class="btns"><button id="listen">질문 듣기</button><button id="meaning">뜻 보기</button></div>
+      <label class="label" for="answer">내 답변</label>
+      <textarea id="answer" lang="en" rows="5" maxlength="1000" autocomplete="off" spellcheck="false"></textarea>
+      <button class="wide" id="mic">마이크로 말하기</button>
+      <span class="label">끝까지 말했나요?</span>
+      <div class="btns" style="margin:0"><button id="stuck">막혔어요</button><button id="fluent">잘 말했어요</button></div>
+      <p class="msg" id="oResult" role="status"></p>
+      <button class="wide" id="showSample">예시 답변 보기</button>
+      <p class="msg box" id="sampleAnswer" lang="en" hidden></p>
+      <button class="wide" id="oNext">다음 질문</button>
+      <p class="small">마이크를 쓰면 브라우저의 음성 인식 서비스로 음성이 전송될 수 있습니다.</p>
+    </div>
+    <details class="card">
+      <summary>AI 튜터 · 표현 다듬기</summary>
+      <p class="small" id="aiMode"></p>
+      <p class="small">'표현 교정받기'를 누르면 질문과 내 답을 Google Gemini에 보냅니다. 실명, 학교, 연락처는 빼고 쓰세요.</p>
+      <div class="btns"><button class="main" id="correct">표현 교정받기</button><button id="sample">교정 예시 보기</button></div>
+      <p class="msg box" id="aiResult" role="status"></p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>오늘의 복습 <span id="count"></span></h2>
+    <p class="small" id="empty"></p>
+    <ol id="list"></ol>
+  </section>
+  <p class="small">직접 만든 연습 문제이며 공식 시험 문제가 아닙니다. 점수나 등급을 예측하지 않습니다.</p>
+</main>
+
+<script>
+// ---------- 문제: ID는 순서가 바뀌어도 그대로 둔다. answer는 보기의 순서(0부터) ----------
+const TOEIC = [
+  { id: 'toeic-01', topic: '수동태', text: 'The quarterly report must be ------- by Friday.', choices: ['submit', 'submitted', 'submitting', 'submission'], answer: 1, why: '보고서는 제출되는 대상이므로 be + 과거분사(submitted)가 맞습니다.' },
+  { id: 'toeic-02', topic: '부사 자리', text: 'The technician ------- repaired the office printer.', choices: ['careful', 'care', 'carefully', 'caring'], answer: 2, why: '동사 repaired를 꾸미는 자리이므로 부사 carefully가 맞습니다.' },
+  { id: 'toeic-03', topic: '전치사와 접속사', text: 'The meeting was postponed ------- the heavy snow.', choices: ['because', 'although', 'while', 'because of'], answer: 3, why: '뒤에 명사구가 오므로 접속사가 아니라 전치사구 because of가 맞습니다.' },
+  { id: 'toeic-04', topic: '조동사 뒤 동사', text: 'All visitors must ------- their badges at the front desk.', choices: ['show', 'shows', 'showing', 'shown'], answer: 0, why: '조동사 must 뒤에는 동사원형 show가 옵니다.' },
+  { id: 'toeic-05', topic: '시간 전치사', text: 'The new branch will open ------- Monday morning.', choices: ['in', 'at', 'on', 'of'], answer: 2, why: '요일이 붙은 아침에는 on을 씁니다.' },
+  { id: 'toeic-06', topic: '현재완료', text: 'Mr. Lee has worked at this company ------- 2019.', choices: ['for', 'since', 'during', 'by'], answer: 1, why: '현재완료와 함께 시작 시점을 나타낼 때 since를 씁니다.' },
+  { id: 'toeic-07', topic: '관계대명사', text: 'Employees ------- wish to attend the workshop should register online.', choices: ['who', 'which', 'whose', 'whom'], answer: 0, why: '사람을 가리키면서 동사 wish의 주어가 되므로 who가 맞습니다.' },
+  { id: 'toeic-08', topic: '비교급', text: 'The updated software is ------- than the previous version.', choices: ['reliable', 'most reliable', 'reliably', 'more reliable'], answer: 3, why: 'than이 있으므로 비교급 more reliable이 맞습니다.' },
+  { id: 'toeic-09', topic: '수 일치', text: 'Neither the manager nor the assistants ------- available this afternoon.', choices: ['is', 'are', 'was', 'being'], answer: 1, why: 'neither A nor B에서는 동사를 B에 맞춥니다. assistants가 복수이므로 are입니다.' },
+  { id: 'toeic-10', topic: '어휘', text: 'The company plans to ------- its delivery service to three more cities.', choices: ['expire', 'expose', 'expand', 'express'], answer: 2, why: '서비스를 더 많은 도시로 넓힌다는 뜻이므로 expand(확장하다)가 맞습니다.' }
+];
+const OPIC = [
+  { id: 'opic-01', topic: '자기소개', en: 'Can you tell me a little about yourself?', ko: '자신을 간단히 소개해 주세요.', sample: "Sure. I'm a college student, and I study computer science. In my free time, I like making small apps. I'm outgoing, so I enjoy meeting new people." },
+  { id: 'opic-02', topic: '집', en: 'Please describe your home. What does it look like?', ko: '집을 묘사해 주세요. 어떻게 생겼나요?', sample: 'I live in a small apartment with my family. It has three rooms and a bright living room. My favorite place is my room because I can relax there.' },
+  { id: 'opic-03', topic: '음악', en: 'What kind of music do you like, and when do you usually listen to it?', ko: '어떤 음악을 좋아하고, 보통 언제 듣나요?', sample: 'I like pop music because it cheers me up. I usually listen to it on the subway. When I study, I choose something calm.' },
+  { id: 'opic-04', topic: '여행 경험', en: 'Tell me about a memorable trip you took. What made it special?', ko: '기억에 남는 여행을 말해 주세요. 무엇이 특별했나요?', sample: 'Last summer, I went to Busan with my friends. We swam in the sea and ate fresh seafood. It was special because it was our first trip together.' },
+  { id: 'opic-05', topic: '주말 습관', en: 'What do you usually do on weekends?', ko: '주말에는 보통 무엇을 하나요?', sample: 'On Saturdays, I usually get up late and clean my room. Then I meet my friends for coffee. On Sundays, I stay home and get ready for the week.' },
+  { id: 'opic-06', topic: '역할극', en: 'You want to join a gym. Call the gym and ask two or three questions about membership.', ko: '헬스장에 등록하려고 합니다. 전화해서 회원권에 대해 두세 가지를 물어보세요.', sample: "Hi, I'm interested in joining your gym. How much is a monthly membership? Do you have a student discount? Also, what time do you open on weekends?" }
+];
+const ALL = [...TOEIC, ...OPIC];
+const KEY = 'speak.review.v1';
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+function day(add) {
+  const d = new Date(); d.setDate(d.getDate() + add);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function say(id, text, kind) { $(id).textContent = text; $(id).className = 'msg ' + (kind || ''); }
+
+// ---------- 기록 읽기와 쓰기 ----------
+let records = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  ALL.forEach(q => {
+    const r = saved[q.id];
+    if (r && Number.isInteger(r.count) && r.count > 0 && typeof r.reason === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.due))
+      records[q.id] = { count: r.count, reason: r.reason, due: r.due, once: r.once === true };
+  });
+} catch (e) { $('storeMsg').textContent = '이전 기록을 읽지 못해 새로 시작합니다.'; }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(records)); $('storeMsg').textContent = ''; }
+  catch (e) { $('storeMsg').textContent = '저장할 수 없어요. 이 창에서만 기록돼요.'; }
+}
+
+// ---------- F01 문제 보기 ----------
+let toeic = TOEIC[0], opic = OPIC[0], visit = 0;
+function setTab(name) {
+  $('toeic').hidden = name !== 'toeic'; $('opic').hidden = name !== 'opic';
+  $('goToeic').setAttribute('aria-pressed', name === 'toeic'); $('goOpic').setAttribute('aria-pressed', name === 'opic');
+  stopMic(); if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function openQuestion(id) {
+  const q = ALL.find(x => x.id === id) || TOEIC[0];
+  if (TOEIC.includes(q)) openToeic(q); else openOpic(q);
+}
+$('goToeic').onclick = () => setTab('toeic');
+$('goOpic').onclick = () => setTab('opic');
+
+// ---------- 토익: F02 확신 여부, F03 채점 ----------
+let picked = null, sure = null, graded = false;
+function openToeic(q) {
+  toeic = q; picked = null; sure = null; graded = false; setTab('toeic');
+  $('tTopic').textContent = '토익 Part 5 형식';
+  $('tPos').textContent = (TOEIC.indexOf(q) + 1) + ' / ' + TOEIC.length;
+  $('tText').textContent = q.text; say('tResult', '');
+  $('choices').replaceChildren(...q.choices.map((c, i) => {
+    const b = document.createElement('button');
+    b.textContent = 'ABCD'[i] + '. ' + c; b.onclick = () => { picked = i; drawToeic(); };
+    return b;
+  }));
+  drawToeic();
+}
+function drawToeic() {
+  [...$('choices').children].forEach((b, i) => {
+    b.setAttribute('aria-pressed', picked === i); b.disabled = graded;
+    b.className = !graded ? '' : i === toeic.answer ? 'right' : i === picked ? 'wrong' : '';
+  });
+  $('sure').setAttribute('aria-pressed', sure === true); $('guess').setAttribute('aria-pressed', sure === false);
+  $('sure').disabled = $('guess').disabled = graded;
+  $('grade').disabled = graded || picked === null || sure === null;
+}
+$('sure').onclick = () => { sure = true; drawToeic(); };
+$('guess').onclick = () => { sure = false; drawToeic(); };
+$('grade').onclick = () => {
+  if (graded || picked === null || sure === null) return;
+  graded = true;
+  const ok = picked === toeic.answer;
+  const reason = ok ? (sure ? '' : '찍어서 맞힘') : (sure ? '오답' : '오답 + 찍음');
+  const note = updateReview(toeic.id, reason);
+  drawToeic();
+  say('tResult', (ok ? '정답입니다.' : '오답입니다. 정답은 ' + 'ABCD'[toeic.answer] + '입니다.') + '\n[' + toeic.topic + '] ' + toeic.why + '\n' + note, ok ? 'good' : 'bad');
+};
+$('tNext').onclick = () => openToeic(TOEIC[(TOEIC.indexOf(toeic) + 1) % TOEIC.length]);
+
+// ---------- 오픽: F06 말하기 연습 ----------
+let rated = false;
+function openOpic(q) {
+  opic = q; rated = false; visit++; setTab('opic');
+  $('oTopic').textContent = '오픽 연습 · ' + q.topic;
+  $('oPos').textContent = (OPIC.indexOf(q) + 1) + ' / ' + OPIC.length;
+  $('en').textContent = q.en; $('ko').textContent = q.ko; $('ko').hidden = true; $('meaning').textContent = '뜻 보기';
+  $('sampleAnswer').textContent = q.sample; $('sampleAnswer').hidden = true; $('showSample').textContent = '예시 답변 보기';
+  $('answer').value = ''; $('aiResult').textContent = ''; say('oResult', '');
+  $('stuck').disabled = $('fluent').disabled = false;
+}
+$('meaning').onclick = () => { $('ko').hidden = !$('ko').hidden; $('meaning').textContent = $('ko').hidden ? '뜻 보기' : '뜻 가리기'; };
+$('showSample').onclick = () => { $('sampleAnswer').hidden = !$('sampleAnswer').hidden; $('showSample').textContent = $('sampleAnswer').hidden ? '예시 답변 보기' : '예시 답변 가리기'; };
+$('listen').onclick = () => {
+  if (!window.speechSynthesis) return say('oResult', '질문을 읽어 줄 수 없어요. 눈으로 읽고 답해 주세요.');
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(opic.en); u.lang = 'en-US'; speechSynthesis.speak(u);
+};
+function rate(reason) {
+  if (rated) return;
+  if (!$('answer').value.trim()) return say('oResult', '먼저 답변을 말하거나 써 주세요. 한 문장이어도 괜찮아요.');
+  rated = true; $('stuck').disabled = $('fluent').disabled = true;
+  say('oResult', updateReview(opic.id, reason) + '\n예시 답변과 비교해 보세요.', reason ? '' : 'good');
+}
+$('stuck').onclick = () => rate('말하다 막힘');
+$('fluent').onclick = () => rate('');
+$('oNext').onclick = () => openOpic(OPIC[(OPIC.indexOf(opic) + 1) % OPIC.length]);
+
+// ---------- F04 복습 묶음: 기록은 여기에서만 바꾼다. reason이 비면 잘한 것 ----------
+function updateReview(id, reason) {
+  const r = records[id]; let note;
+  if (reason) { records[id] = { count: (r ? r.count : 0) + 1, reason, due: day(0), once: false }; note = '복습 묶음에 남겼어요: ' + reason; }
+  else if (!r) return '복습할 필요가 없어 기록하지 않았어요.';
+  else if (!r.once) { r.once = true; r.reason = '한 번 더 확인'; r.due = day(1); note = '내일 한 번 더 확인할게요.'; }
+  else if (r.due <= day(0)) { delete records[id]; note = '복습을 마쳐 목록에서 뺐어요.'; }
+  else return '이미 잘했어요. 정해진 날에 한 번 더 확인할게요.';
+  save(); drawList(); return note;
+}
+
+// ---------- F05 다시 풀기 ----------
+function drawList() {
+  const all = ALL.filter(q => records[q.id]);
+  const due = all.filter(q => records[q.id].due <= day(0)).sort((a, b) => records[b.id].count - records[a.id].count);
+  const later = all.length - due.length;
+  $('count').textContent = due.length + '개';
+  $('empty').textContent = !all.length ? '복습할 문제가 없어요. 틀리거나 찍은 문제, 막힌 질문이 여기에 모입니다.'
+    : later ? (due.length ? '' : '오늘 복습을 마쳤어요. ') + '나중에 한 번 더 확인할 문제가 ' + later + '개 있어요.' : '';
+  $('list').replaceChildren(...due.map(q => {
+    const li = document.createElement('li'), b = document.createElement('button'), tag = document.createElement('b'), t = document.createElement('span');
+    const isToeic = TOEIC.includes(q), r = records[q.id];
+    tag.textContent = (isToeic ? '토익' : '오픽') + ' · ' + r.reason + ' · ' + r.count + '회';
+    t.textContent = isToeic ? q.text : q.en; b.dataset.id = q.id; b.append(tag, t);
+    b.onclick = () => { openQuestion(q.id); scrollTo(0, 0); };
+    li.append(b); return li;
+  }));
+}
+
+// ---------- 마이크: 안 되면 직접 입력 ----------
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+var mic = null;
+function stopMic() { if (mic) { const m = mic; mic = null; m.onresult = m.onerror = m.onend = null; m.abort(); } $('mic').textContent = '마이크로 말하기'; }
+$('mic').onclick = () => {
+  if (mic) { mic.stop(); return; }
+  const fail = () => { stopMic(); say('oResult', '마이크를 쓸 수 없어요. 답변을 직접 입력해 주세요.'); };
+  if (!Speech) return fail();
+  try {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    const before = $('answer').value.trim();
+    mic = new Speech(); mic.lang = 'en-US'; mic.continuous = true;
+    mic.onresult = e => { $('answer').value = (before + ' ' + [...e.results].map(r => r[0].transcript.trim()).join(' ')).trim().slice(0, 1000); };
+    mic.onerror = e => { if (e.error === 'no-speech') { stopMic(); say('oResult', '소리가 들리지 않았어요. 다시 말하거나 직접 입력해 주세요.'); } else fail(); };
+    mic.onend = stopMic;
+    mic.start(); $('mic').textContent = '듣는 중, 누르면 멈춤';
+  } catch (e) { fail(); }
+};
+
+// ---------- AI 교정: 기록 함수는 부르지 않는다 ----------
+const served = location.protocol.startsWith('http');
+let waiting = false;
+if (!served) $('aiMode').textContent = '파일로 열었습니다. 교정은 tutor_server.py를 실행한 뒤 http://127.0.0.1:8765 에서 쓸 수 있어요.';
+else fetch('/status').then(r => r.json()).then(s => { $('aiMode').textContent = s.ready ? '교정 연결 준비' : '예시 모드 (키 없음)'; })
+  .catch(() => { $('aiMode').textContent = '교정 서버를 찾지 못했어요.'; });
+$('sample').onclick = () => {
+  $('aiResult').textContent = "[미리 쓴 예시, 내 답과 관계없음]\n내 답: I very like pop music.\n의미: 좋아하는 음악을 묻는 질문에 맞는 답입니다.\n표현: I really like pop music.\n이유: like를 강조할 때는 very가 아니라 really를 앞에 씁니다.";
+};
+$('correct').onclick = async () => {
+  if (waiting) return;
+  const answer = $('answer').value.trim(), target = $('en').textContent;
+  if (!answer) { $('aiResult').textContent = '먼저 내 답변을 입력해 주세요.'; return; }
+  if (!served) { $('aiResult').textContent = '교정 서버를 켜고 http://127.0.0.1:8765 로 열어 주세요. 지금은 예시만 볼 수 있어요.'; return; }
+  const asked = visit, put = t => { if (asked === visit) $('aiResult').textContent = t; };
+  waiting = true; $('correct').disabled = true; put('교정을 기다리는 중입니다.');
+  try {
+    const res = await fetch('/correct', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target, answer }) });
+    const data = await res.json();
+    put(res.ok ? data.text : (data.error || '교정을 받지 못했어요.'));
+  } catch (e) { put('서버에 연결하지 못했어요. 터미널에서 서버가 켜져 있는지 확인해 주세요.'); }
+  finally { waiting = false; $('correct').disabled = false; }
+};
+
+openOpic(OPIC[0]); openToeic(TOEIC[0]); drawList();
+</script>
+</body>
+</html>
